@@ -1,0 +1,358 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.filt-btn{background:transparent;border:1px solid #2a2f3e;color:#6b7280;padding:5px 12px;border-radius:6px;font-size:12px;cursor:pointer;transition:all .15s}
+.filt-btn:hover{border-color:#4a9eff;color:#4a9eff}
+.filt-btn.active{background:#e8a020;border-color:#e8a020;color:#0d0f14;font-weight:500}
+.weapon-card{background:#1a1e2a;border:1px solid #2a2f3e;border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px}
+.weapon-card:hover{border-color:#4a9eff;background:#1e2333}
+.weapon-card.selected{border-color:#e8a020;background:#1e2230}
+.stat-bar{height:5px;background:#2a2f3e;border-radius:3px;overflow:hidden;margin-top:3px}
+.stat-fill{height:100%;border-radius:3px}
+.gun-icon{width:80px;height:40px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#0d0f14;border-radius:7px;border:1px solid #2a2f3e;overflow:hidden}
+.gun-icon svg{width:76px;height:36px}
+</style>
+
+<div style="background:#0d0f14;min-height:600px;font-family:var(--font-sans);color:#e2e6f0;">
+<div style="background:#141720;border-bottom:1px solid #2a2f3e;padding:12px 20px;display:flex;align-items:center;gap:12px;">
+  <div style="width:30px;height:30px;background:#e8a020;border-radius:6px;display:flex;align-items:center;justify-content:center;">
+    <i class="ti ti-crosshair" style="font-size:17px;color:#0d0f14;" aria-hidden="true"></i>
+  </div>
+  <div>
+    <div style="font-size:15px;font-weight:500;color:#e2e6f0;">CS2 武器数据库</div>
+    <div style="font-size:10px;color:#6b7280;">Counter-Strike 2 · Weapon Stats</div>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:6px;" id="filter-btns">
+    <button onclick="filterWeapons('all')" class="filt-btn active" data-cat="all">全部</button>
+    <button onclick="filterWeapons('rifle')" class="filt-btn" data-cat="rifle">步枪</button>
+    <button onclick="filterWeapons('sniper')" class="filt-btn" data-cat="sniper">狙击</button>
+    <button onclick="filterWeapons('pistol')" class="filt-btn" data-cat="pistol">手枪</button>
+    <button onclick="filterWeapons('smg')" class="filt-btn" data-cat="smg">冲锋枪</button>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;height:calc(600px - 57px);">
+  <div style="overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;" id="weapon-list"></div>
+  <div style="border-left:1px solid #2a2f3e;background:#141720;overflow-y:auto;" id="detail-panel">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#3a3f50;gap:10px;">
+      <i class="ti ti-crosshair" style="font-size:44px;" aria-hidden="true"></i>
+      <div style="font-size:13px;">点击左侧武器查看详情</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const GUNS = {
+  ak47: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Stock -->
+    <path d="M2 20 L2 24 L10 24 L12 20 Z" fill="#c8a060" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Receiver body -->
+    <rect x="10" y="16" width="30" height="8" rx="1.5" fill="#b87830" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Barrel -->
+    <rect x="40" y="18" width="28" height="4" rx="1" fill="#c89040" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Muzzle -->
+    <rect x="67" y="17" width="4" height="6" rx="1" fill="#a06020" stroke="#e8a020" stroke-width="0.8"/>
+    <!-- Pistol grip -->
+    <path d="M18 24 L22 24 L24 30 L16 30 Z" fill="#8a6030" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Trigger guard -->
+    <path d="M28 24 Q32 28 36 24" fill="none" stroke="#e8a020" stroke-width="0.7"/>
+    <!-- Magazine -->
+    <path d="M22 24 L26 24 L27 31 Q24.5 33 22 31 Z" fill="#a07840" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Gas tube -->
+    <rect x="38" y="14" width="18" height="2.5" rx="1" fill="#a06820" stroke="#e8a020" stroke-width="0.5"/>
+    <!-- Handguard -->
+    <rect x="36" y="16" width="12" height="8" rx="1" fill="#9a7030" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Sight -->
+    <rect x="14" y="14.5" width="4" height="2" rx="0.5" fill="#e8a020"/>
+    <rect x="32" y="14.5" width="3" height="2" rx="0.5" fill="#e8a020"/>
+  </svg>`,
+
+  m4a4: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Stock (collapsible) -->
+    <path d="M2 19 L2 23 L8 23 L8 21 L10 21 L10 19 Z" fill="#607090" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Buffer tube -->
+    <rect x="8" y="19" width="6" height="4" rx="0.5" fill="#506080" stroke="#4a9eff" stroke-width="0.5"/>
+    <!-- Lower receiver -->
+    <rect x="14" y="18" width="16" height="8" rx="1.5" fill="#506888" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Upper receiver -->
+    <rect x="14" y="14" width="26" height="6" rx="1" fill="#607898" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Barrel -->
+    <rect x="40" y="17.5" width="26" height="3.5" rx="1" fill="#708aaa" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Flash hider -->
+    <path d="M66 16.5 L70 17.5 L71 18 L71 20 L70 20.5 L66 21.5 Z" fill="#506080" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Handguard -->
+    <rect x="36" y="16" width="14" height="7" rx="1" fill="#5a7090" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Pistol grip -->
+    <path d="M17 26 L21 26 L23 31 L15 31 Z" fill="#455870" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Trigger guard -->
+    <path d="M26 26 Q30 30 34 26" fill="none" stroke="#4a9eff" stroke-width="0.7"/>
+    <!-- Magazine -->
+    <rect x="22" y="26" width="5" height="7" rx="1" fill="#4a6280" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Charging handle -->
+    <rect x="28" y="13" width="3" height="2.5" rx="0.5" fill="#4a9eff"/>
+    <!-- Rail sights -->
+    <rect x="16" y="12.5" width="3" height="2" rx="0.5" fill="#4a9eff"/>
+    <rect x="34" y="12.5" width="3" height="2" rx="0.5" fill="#4a9eff"/>
+  </svg>`,
+
+  awp: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Stock -->
+    <path d="M2 18 L2 24 L4 24 L8 22 L8 20 L6 18 Z" fill="#5a4070" stroke="#c070ff" stroke-width="0.6"/>
+    <!-- Cheekpiece -->
+    <path d="M4 16 L8 16 L10 18 L8 20 L4 20 Z" fill="#6a5080" stroke="#c070ff" stroke-width="0.5"/>
+    <!-- Receiver body -->
+    <rect x="8" y="17" width="22" height="7" rx="1.5" fill="#6a5088" stroke="#c070ff" stroke-width="0.6"/>
+    <!-- Barrel (long) -->
+    <rect x="30" y="18.5" width="36" height="3.5" rx="1" fill="#7a60a0" stroke="#c070ff" stroke-width="0.6"/>
+    <!-- Muzzle brake -->
+    <path d="M64 17.5 L68 18.5 L70 20 L68 21.5 L64 22.5 L63 20 Z" fill="#5a4070" stroke="#c070ff" stroke-width="0.6"/>
+    <!-- Scope body -->
+    <rect x="14" y="11" width="20" height="6" rx="2" fill="#503068" stroke="#c070ff" stroke-width="0.7"/>
+    <!-- Scope lenses -->
+    <circle cx="16" cy="14" r="2.5" fill="#200a30" stroke="#c070ff" stroke-width="0.7"/>
+    <circle cx="32" cy="14" r="2.5" fill="#200a30" stroke="#c070ff" stroke-width="0.7"/>
+    <!-- Scope tube detail -->
+    <line x1="18.5" y1="14" x2="29.5" y2="14" stroke="#c070ff" stroke-width="0.5"/>
+    <!-- Pistol grip -->
+    <path d="M12 24 L16 24 L18 30 L10 30 Z" fill="#4a3060" stroke="#c070ff" stroke-width="0.6"/>
+    <!-- Trigger guard -->
+    <path d="M20 24 Q24 28 28 24" fill="none" stroke="#c070ff" stroke-width="0.7"/>
+    <!-- Bipod legs -->
+    <line x1="32" y1="25" x2="28" y2="32" stroke="#c070ff" stroke-width="0.8"/>
+    <line x1="36" y1="25" x2="40" y2="32" stroke="#c070ff" stroke-width="0.8"/>
+  </svg>`,
+
+  deagle: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Slide -->
+    <rect x="24" y="11" width="36" height="10" rx="2" fill="#c09030" stroke="#e8a020" stroke-width="0.7"/>
+    <!-- Frame -->
+    <path d="M20 18 L60 18 L60 26 L20 26 Z" fill="#b07820" stroke="#e8a020" stroke-width="0.6" rx="1"/>
+    <!-- Barrel -->
+    <rect x="52" y="14" width="16" height="4" rx="1" fill="#a06010" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Trigger guard -->
+    <path d="M30 26 Q34 32 40 26" fill="none" stroke="#e8a020" stroke-width="0.8"/>
+    <!-- Grip -->
+    <path d="M20 20 L24 20 L24 34 Q22 35 20 34 L18 26 Z" fill="#906020" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Magazine base -->
+    <rect x="20" y="30" width="8" height="3" rx="1" fill="#a07020" stroke="#e8a020" stroke-width="0.5"/>
+    <!-- Hammer -->
+    <path d="M22 17 L26 14 L28 16 L26 18 Z" fill="#d0b040" stroke="#e8a020" stroke-width="0.5"/>
+    <!-- Sight front -->
+    <rect x="56" y="10" width="3" height="3" rx="0.5" fill="#e8a020"/>
+    <!-- Sight rear -->
+    <rect x="27" y="10" width="5" height="3" rx="0.5" fill="#e8a020"/>
+    <!-- Ejection port -->
+    <rect x="38" y="12" width="8" height="4" rx="0.5" fill="#805010" stroke="#e8a020" stroke-width="0.4"/>
+    <!-- Serrations on slide -->
+    <line x1="46" y1="12" x2="46" y2="20" stroke="#e8a020" stroke-width="0.5" opacity="0.5"/>
+    <line x1="49" y1="12" x2="49" y2="20" stroke="#e8a020" stroke-width="0.5" opacity="0.5"/>
+    <line x1="52" y1="12" x2="52" y2="20" stroke="#e8a020" stroke-width="0.5" opacity="0.5"/>
+  </svg>`,
+
+  mp5: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Stock (folded) -->
+    <path d="M2 20 L2 24 L6 24 L8 22 L8 20 Z" fill="#305030" stroke="#30c070" stroke-width="0.6"/>
+    <!-- Lower receiver -->
+    <rect x="6" y="19" width="20" height="7" rx="1.5" fill="#305838" stroke="#30c070" stroke-width="0.6"/>
+    <!-- Upper receiver -->
+    <rect x="6" y="14" width="28" height="6" rx="1" fill="#406848" stroke="#30c070" stroke-width="0.6"/>
+    <!-- Barrel (suppressed) -->
+    <rect x="34" y="17" width="20" height="5" rx="2.5" fill="#284830" stroke="#30c070" stroke-width="0.7"/>
+    <!-- Suppressor end -->
+    <circle cx="56" cy="19.5" r="3" fill="#203828" stroke="#30c070" stroke-width="0.7"/>
+    <!-- Suppressor vents -->
+    <line x1="36" y1="17" x2="36" y2="22" stroke="#30c070" stroke-width="0.4" opacity="0.6"/>
+    <line x1="39" y1="17" x2="39" y2="22" stroke="#30c070" stroke-width="0.4" opacity="0.6"/>
+    <line x1="42" y1="17" x2="42" y2="22" stroke="#30c070" stroke-width="0.4" opacity="0.6"/>
+    <line x1="45" y1="17" x2="45" y2="22" stroke="#30c070" stroke-width="0.4" opacity="0.6"/>
+    <!-- Pistol grip -->
+    <path d="M10 26 L14 26 L15 32 L8 32 Z" fill="#284030" stroke="#30c070" stroke-width="0.6"/>
+    <!-- Trigger guard -->
+    <path d="M18 26 Q22 30 26 26" fill="none" stroke="#30c070" stroke-width="0.7"/>
+    <!-- Magazine (curved) -->
+    <path d="M16 26 L20 26 L21 32 Q18.5 34 16 32 Z" fill="#203828" stroke="#30c070" stroke-width="0.6"/>
+    <!-- Cocking handle -->
+    <rect x="26" y="13" width="3" height="2" rx="0.5" fill="#30c070"/>
+    <!-- Iron sight rear -->
+    <rect x="9" y="12.5" width="4" height="2" rx="0.5" fill="#30c070"/>
+  </svg>`,
+
+  famas: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Bullpup body -->
+    <rect x="2" y="15" width="34" height="10" rx="2" fill="#506070" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Carry handle / sight bridge -->
+    <rect x="6" y="10" width="26" height="5" rx="1.5" fill="#405868" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Barrel (extends far) -->
+    <rect x="36" y="17.5" width="30" height="3.5" rx="1" fill="#607888" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Muzzle -->
+    <path d="M64 16.5 L68 17.5 L70 19 L68 20.5 L64 21.5 Z" fill="#405060" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Trigger guard (bullpup) -->
+    <path d="M26 25 Q30 30 34 25" fill="none" stroke="#4a9eff" stroke-width="0.7"/>
+    <!-- Pistol grip -->
+    <path d="M24 25 L28 25 L29 31 L22 31 Z" fill="#384858" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Magazine (inside bullpup) -->
+    <rect x="6" y="25" width="6" height="7" rx="1" fill="#3a5060" stroke="#4a9eff" stroke-width="0.6"/>
+    <!-- Thumb hole stock -->
+    <ellipse cx="10" cy="21" rx="3.5" ry="2.5" fill="#0d0f14" stroke="#4a9eff" stroke-width="0.5"/>
+    <!-- Sight aperture -->
+    <circle cx="28" cy="12.5" r="2" fill="#0d0f14" stroke="#4a9eff" stroke-width="0.6"/>
+    <circle cx="10" cy="12.5" r="1" fill="#4a9eff"/>
+  </svg>`,
+
+  galil: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Stock (folding) -->
+    <path d="M2 19 L2 25 L6 25 L10 22 L10 20 L8 19 Z" fill="#804030" stroke="#e85030" stroke-width="0.6"/>
+    <!-- Receiver -->
+    <rect x="10" y="17" width="26" height="8" rx="1.5" fill="#904838" stroke="#e85030" stroke-width="0.6"/>
+    <!-- Barrel -->
+    <rect x="36" y="18.5" width="28" height="3.5" rx="1" fill="#a05040" stroke="#e85030" stroke-width="0.6"/>
+    <!-- Flash hider -->
+    <path d="M62 17.5 L68 18.5 L70 20 L68 21.5 L62 22.5 Z" fill="#703020" stroke="#e85030" stroke-width="0.6"/>
+    <!-- Gas tube -->
+    <rect x="34" y="14" width="20" height="2.5" rx="1" fill="#803828" stroke="#e85030" stroke-width="0.5"/>
+    <!-- Handguard -->
+    <rect x="32" y="17" width="12" height="8" rx="1" fill="#8a4030" stroke="#e85030" stroke-width="0.6"/>
+    <!-- Pistol grip -->
+    <path d="M14 25 L18 25 L20 31 L12 31 Z" fill="#703028" stroke="#e85030" stroke-width="0.6"/>
+    <!-- Trigger guard -->
+    <path d="M22 25 Q26 29 30 25" fill="none" stroke="#e85030" stroke-width="0.7"/>
+    <!-- Magazine (large) -->
+    <path d="M16 25 L22 25 L23 33 Q19 35 15 33 Z" fill="#6a2820" stroke="#e85030" stroke-width="0.6"/>
+    <!-- Sight front -->
+    <rect x="36" y="15" width="3" height="2.5" rx="0.5" fill="#e85030"/>
+    <!-- Sight rear -->
+    <rect x="14" y="15" width="4" height="2.5" rx="0.5" fill="#e85030"/>
+  </svg>`,
+
+  p250: `<svg viewBox="0 0 76 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Slide compact -->
+    <rect x="28" y="12" width="30" height="9" rx="2" fill="#707090" stroke="#e8a020" stroke-width="0.7"/>
+    <!-- Frame -->
+    <rect x="24" y="19" width="32" height="7" rx="1.5" fill="#606080" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Barrel short -->
+    <rect x="52" y="15" width="12" height="3" rx="1" fill="#505070" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Trigger guard -->
+    <path d="M32 26 Q36 32 42 26" fill="none" stroke="#e8a020" stroke-width="0.8"/>
+    <!-- Grip -->
+    <path d="M24 21 L28 21 L28 34 Q26 35 24 34 L22 28 Z" fill="#505068" stroke="#e8a020" stroke-width="0.6"/>
+    <!-- Magazine base -->
+    <rect x="24" y="32" width="8" height="2.5" rx="1" fill="#606080" stroke="#e8a020" stroke-width="0.5"/>
+    <!-- Sight front -->
+    <rect x="54" y="11" width="2.5" height="2.5" rx="0.5" fill="#e8a020"/>
+    <!-- Sight rear -->
+    <rect x="30" y="11" width="4" height="2.5" rx="0.5" fill="#e8a020"/>
+    <!-- Ejection port -->
+    <rect x="40" y="13" width="7" height="3.5" rx="0.5" fill="#404060" stroke="#e8a020" stroke-width="0.4"/>
+    <!-- Serrations -->
+    <line x1="47" y1="13" x2="47" y2="20" stroke="#e8a020" stroke-width="0.5" opacity="0.5"/>
+    <line x1="50" y1="13" x2="50" y2="20" stroke="#e8a020" stroke-width="0.5" opacity="0.5"/>
+    <!-- Grip texture lines -->
+    <line x1="25" y1="24" x2="27" y2="24" stroke="#e8a020" stroke-width="0.4" opacity="0.4"/>
+    <line x1="25" y1="26" x2="27" y2="26" stroke="#e8a020" stroke-width="0.4" opacity="0.4"/>
+    <line x1="25" y1="28" x2="27" y2="28" stroke="#e8a020" stroke-width="0.4" opacity="0.4"/>
+  </svg>`
+};
+
+const weapons = [
+  {id:'ak47',name:'AK-47',cat:'rifle',tag:'步枪',tagColor:'#e85030',price:2700,damage:36,rpm:600,mag:30,total:90,accuracy:79,armor:77.5,range:85,origin:'苏联 / 俄罗斯',caliber:'7.62×39mm',desc:'T阵营标志性突击步枪，高伤害一击爆头，后坐力较大但掌握后威力极强。',kills:'专业玩家首选，爆头率极高。',pros:['爆头伤害极高','穿甲能力强','价格经济'],cons:['后坐力大','连发精度下降快']},
+  {id:'m4a4',name:'M4A4',cat:'rifle',tag:'步枪',tagColor:'#4a9eff',price:3100,damage:33,rpm:666,mag:30,total:90,accuracy:82,armor:70.5,range:80,origin:'美国',caliber:'5.56×45mm NATO',desc:'CT阵营主力步枪，射速快、精度高，连发稳定性出色，是CT方最常见的武器。',kills:'精准连发，适合压制。',pros:['射速快','精度高','弹夹容量大'],cons:['伤害低于AK','穿甲稍弱']},
+  {id:'awp',name:'AWP',cat:'sniper',tag:'狙击',tagColor:'#c070ff',price:4750,damage:115,rpm:41,mag:10,total:30,accuracy:95,armor:98,range:99,origin:'英国',caliber:'.338 Lapua Magnum',desc:'CS系列最具代表性的狙击步枪，命中躯干即可秒杀，是改变战局的核武器级武器。',kills:'躯干直接击杀，技术高超者无可匹敌。',pros:['躯干即秒杀','射程极远','心理压制强'],cons:['价格极高','移动射击精度差','射速极慢']},
+  {id:'deagle',name:'Desert Eagle',cat:'pistol',tag:'手枪',tagColor:'#e8a020',price:700,damage:53,rpm:267,mag:7,total:35,accuracy:88,armor:93.5,range:70,origin:'以色列',caliber:'.50 AE',desc:'手枪中威力最强的存在，爆头伤害极高，是经济轮的强力选择，掌握难度较高。',kills:'手枪界的AWP，爆头秒杀能力强。',pros:['伤害极高','穿甲能力强','价格便宜'],cons:['后坐力大','弹夹小','射速慢']},
+  {id:'mp5',name:'MP5-SD',cat:'smg',tag:'冲锋枪',tagColor:'#30c070',price:1500,damage:27,rpm:800,mag:30,total:120,accuracy:76,armor:60,range:55,origin:'德国',caliber:'9mm（消音）',desc:'带内置消音器的冲锋枪，射速极快，移动精度较好，擅长近距离快速清场。',kills:'近战快速压制，适合突破。',pros:['内置消音器','射速极快','弹药充足'],cons:['穿甲能力弱','中远距离精度差']},
+  {id:'famas',name:'FAMAS',cat:'rifle',tag:'步枪',tagColor:'#4a9eff',price:2050,damage:30,rpm:666,mag:25,total:75,accuracy:80,armor:70.5,range:75,origin:'法国',caliber:'5.56×45mm NATO',desc:'CT阵营最便宜的突击步枪，支持三连发模式，经济受限时的可靠选择。',kills:'三发点射精准，经济实惠。',pros:['价格便宜','三连发模式','射速快'],cons:['伤害低','弹夹较小']},
+  {id:'galil',name:'Galil AR',cat:'rifle',tag:'步枪',tagColor:'#e85030',price:1800,damage:30,rpm:666,mag:35,total:90,accuracy:78,armor:77.5,range:72,origin:'以色列',caliber:'5.56×45mm NATO',desc:'T阵营最便宜的突击步枪，弹夹容量大，穿甲能力不错，经济轮的有力补充。',kills:'弹夹大，适合压制敌人。',pros:['价格最低','弹夹最大','穿甲不错'],cons:['精度一般','后坐力较大']},
+  {id:'p250',name:'P250',cat:'pistol',tag:'手枪',tagColor:'#e8a020',price:300,damage:38,rpm:400,mag:13,total:52,accuracy:84,armor:88.5,range:60,origin:'奥地利',caliber:'9×19mm',desc:'经济实惠的手枪，穿甲能力强，在经济轮中常被用来对抗重甲敌人，性价比极高。',kills:'经济轮神器，穿甲性能出众。',pros:['价格极低','穿甲能力好','弹夹较大'],cons:['伤害一般','射程有限']}
+];
+
+let selected=null, currentFilter='all';
+
+function filterWeapons(cat){
+  currentFilter=cat;
+  document.querySelectorAll('.filt-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`[data-cat="${cat}"]`).classList.add('active');
+  renderList();
+}
+
+function miniStat(label,val,max,color){
+  const pct=Math.round(Math.min(val/max*100,100));
+  return `<div><div style="display:flex;justify-content:space-between;font-size:10px;color:#6b7280;margin-bottom:2px;"><span>${label}</span><span style="color:#a0a8b8;">${val}</span></div><div class="stat-bar"><div class="stat-fill" style="width:${pct}%;background:${color};"></div></div></div>`;
+}
+
+function renderList(){
+  const list=document.getElementById('weapon-list');
+  const filtered=currentFilter==='all'?weapons:weapons.filter(w=>w.cat===currentFilter);
+  list.innerHTML=filtered.map(w=>`
+    <div class="weapon-card ${selected===w.id?'selected':''}" onclick="selectWeapon('${w.id}')">
+      <div class="gun-icon">${GUNS[w.id]||''}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
+          <span style="font-size:13px;font-weight:500;">${w.name}</span>
+          <span style="font-size:10px;padding:2px 6px;border-radius:4px;background:${w.tagColor}22;color:${w.tagColor};border:1px solid ${w.tagColor}44;">${w.tag}</span>
+          <span style="margin-left:auto;font-size:13px;color:#e8a020;font-weight:500;">$${w.price}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 10px;">
+          ${miniStat('伤害',w.damage,120,'#e85030')}
+          ${miniStat('射速',w.rpm,900,'#4a9eff')}
+          ${miniStat('弹夹',w.mag,35,'#e8a020')}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function bigStat(label,val,sub,color){
+  return `<div style="background:#0d0f14;border-radius:8px;padding:10px;border:1px solid #2a2f3e;border-top:2px solid ${color};"><div style="font-size:10px;color:#6b7280;margin-bottom:3px;">${label}</div><div style="font-size:18px;font-weight:500;color:${color};">${val}</div><div style="font-size:10px;color:#4a5060;margin-top:1px;">${sub}</div></div>`;
+}
+
+function ratingBar(label,val,color){
+  const pct=Math.round(Math.min(val,100));
+  return `<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span style="color:#a0a8b8;">${label}</span><span style="color:${color};font-weight:500;">${pct}</span></div><div class="stat-bar" style="height:5px;"><div class="stat-fill" style="width:${pct}%;background:${color};"></div></div></div>`;
+}
+
+function selectWeapon(id){
+  selected=id;
+  renderList();
+  const w=weapons.find(x=>x.id===id);
+  document.getElementById('detail-panel').innerHTML=`
+    <div style="padding:16px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #2a2f3e;">
+        <div style="width:110px;height:52px;background:#0d0f14;border-radius:9px;border:1px solid ${w.tagColor}55;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${GUNS[w.id]||''}</div>
+        <div style="flex:1;">
+          <div style="font-size:18px;font-weight:500;color:#e2e6f0;">${w.name}</div>
+          <div style="font-size:11px;color:#6b7280;margin-top:2px;">${w.origin} · ${w.caliber}</div>
+          <span style="display:inline-block;margin-top:5px;font-size:11px;padding:2px 7px;border-radius:4px;background:${w.tagColor}22;color:${w.tagColor};border:1px solid ${w.tagColor}44;">${w.tag}</span>
+        </div>
+        <div style="text-align:right;"><div style="font-size:20px;font-weight:500;color:#e8a020;">$${w.price}</div><div style="font-size:10px;color:#6b7280;margin-top:1px;">购买价格</div></div>
+      </div>
+      <div style="font-size:12px;color:#a0a8b8;line-height:1.7;margin-bottom:16px;padding:10px;background:#0d0f14;border-radius:7px;border-left:3px solid ${w.tagColor};">${w.desc}</div>
+      <div style="font-size:11px;color:#6b7280;font-weight:500;letter-spacing:0.5px;margin-bottom:10px;">核心数据</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+        ${bigStat('伤害',w.damage,'基础伤害','#e85030')}
+        ${bigStat('射速',w.rpm,'RPM','#4a9eff')}
+        ${bigStat('弹夹',w.mag,'发 / 满弹 '+w.total,'#e8a020')}
+        ${bigStat('穿甲率',w.armor+'%','对重甲穿透','#c070ff')}
+      </div>
+      <div style="font-size:11px;color:#6b7280;font-weight:500;letter-spacing:0.5px;margin-bottom:10px;">性能评级</div>
+      ${ratingBar('精准度',w.accuracy,'#4a9eff')}
+      ${ratingBar('穿甲',w.armor,'#c070ff')}
+      ${ratingBar('有效射程',w.range,'#30c070')}
+      ${ratingBar('伤害',Math.round(w.damage/1.2),'#e85030')}
+      <div style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:#0d0f14;border-radius:7px;padding:10px;border:1px solid #2a2f3e;">
+          <div style="font-size:11px;color:#30c070;margin-bottom:7px;font-weight:500;"><i class="ti ti-check" style="font-size:11px;" aria-hidden="true"></i> 优势</div>
+          ${w.pros.map(p=>`<div style="font-size:11px;color:#a0a8b8;margin-bottom:3px;display:flex;gap:5px;"><span style="color:#30c070;flex-shrink:0;">·</span>${p}</div>`).join('')}
+        </div>
+        <div style="background:#0d0f14;border-radius:7px;padding:10px;border:1px solid #2a2f3e;">
+          <div style="font-size:11px;color:#e85030;margin-bottom:7px;font-weight:500;"><i class="ti ti-x" style="font-size:11px;" aria-hidden="true"></i> 劣势</div>
+          ${w.cons.map(c=>`<div style="font-size:11px;color:#a0a8b8;margin-bottom:3px;display:flex;gap:5px;"><span style="color:#e85030;flex-shrink:0;">·</span>${c}</div>`).join('')}
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:9px 12px;background:#1e2230;border-radius:7px;border:1px solid ${w.tagColor}33;">
+        <div style="font-size:11px;color:${w.tagColor};margin-bottom:2px;font-weight:500;"><i class="ti ti-star" style="font-size:11px;" aria-hidden="true"></i> 实战评价</div>
+        <div style="font-size:11px;color:#a0a8b8;">${w.kills}</div>
+      </div>
+    </div>`;
+}
+
+renderList();
+</script>
